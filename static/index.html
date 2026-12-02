@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farm Together 2D Studio</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🌾</span>
+      <div>
+        <h1>Farm Together 2D Studio</h1>
+        <small id="savePathLabel">Yükleniyor...</small>
+      </div>
+    </div>
+
+    <div class="mode-switch">
+      <button id="btnLegit" class="mode-btn active" title="Sadece mevcut eşyaları taşıma ve adil kaynak dönüşümü">🛡️ Hilesiz Mod</button>
+      <button id="btnSandbox" class="mode-btn" title="Katalogdan ekleme, seviye ve para düzenleme">🧪 Sandbox Mod</button>
+    </div>
+
+    <div class="top-actions">
+      <span id="gameLockBadge" class="badge ok">● Oyun Kapalı (Güvenli)</span>
+      <button id="btnToggleCatalog" class="btn primary">📚 Katalog</button>
+      <button id="btnBackup" class="btn secondary">💾 Yedek Al</button>
+      <button id="btnReload" class="btn secondary">🔄 Yenile</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="card">
+        <h2>Ekonomi & Harita Özeti</h2>
+        <div class="stats-grid" id="moneyStats"></div>
+        <div class="resource-list" id="mapSummaryStats" style="margin-top:8px;margin-bottom:0;"></div>
+      </section>
+
+      <section class="card">
+        <h2>Süresiz Adil Dönüşüm <span class="tag">Hilesiz</span></h2>
+        <p class="hint">Stant bekleme süresi olmadan birebir oyun içi oranla çevirir.</p>
+        <div class="resource-list" id="resourceStats"></div>
+        <div class="convert-actions">
+          <button class="btn primary" onclick="convertRes('honey_to_medals')">🍯 20 Bal → 1 Madalya</button>
+          <button class="btn primary" onclick="convertRes('fruit_to_jam')">🍎 50 Meyve → 1 Reçel</button>
+          <button class="btn primary" onclick="convertRes('jam_to_medals')">🫙 10 Reçel → 1 Madalya</button>
+        </div>
+      </section>
+
+      <section class="card" id="sandboxCard" style="display:none;">
+        <h2>Sandbox Para Editörü <span class="tag warn">Sandbox</span></h2>
+        <div class="form-grid">
+          <label>Altın <input type="number" id="sbCoins" /></label>
+          <label>Elmas <input type="number" id="sbBills" /></label>
+          <label>Madalya <input type="number" id="sbMedals" /></label>
+          <label>Bilet <input type="number" id="sbTickets" /></label>
+        </div>
+        <button class="btn danger" id="btnApplySandbox">Uygula (Otomatik Yedekli)</button>
+      </section>
+
+      <section class="card">
+        <h2>Katmanlar & Araçlar</h2>
+        <label class="toggle"><input type="checkbox" id="chkFarmhands" checked /> 13×13 İşçi Alanlarını Göster</label>
+        <label class="toggle"><input type="checkbox" id="chkChunks" checked /> Chunk Sınırlarını Göster</label>
+        <div class="tool-box">
+          <button id="btnMoveFhMode" class="btn secondary full">🧑‍🌾 İşçi Taşıma Aracı (Kapalı)</button>
+          <small id="moveFhHint" class="hint">Aktif edince haritada önce bir işçiye, sonra boş bir kareye tıkla.</small>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>İşçiler (<span id="fhCount">0</span>/15)</h2>
+        <div id="fhList" class="fh-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Otomatik Yedekler</h2>
+        <div id="backupList" class="backup-list"></div>
+      </section>
+    </aside>
+
+    <section class="canvas-area">
+      <canvas id="farmCanvas"></canvas>
+      <div class="hud-bottom">
+        <div id="hoverInfo">Fareyi harita üzerinde gezdirin (Yakınlaştır: Tekerlek | Kaydır: Sağ Tık / Orta Tık)</div>
+        <div class="legend">
+          <span><i style="background:#22c55e"></i>Ağaç</span>
+          <span><i style="background:#ec4899"></i>Çiçek</span>
+          <span><i style="background:#0ea5e9"></i>Balık</span>
+          <span><i style="background:#f59e0b"></i>Hayvan</span>
+          <span><i style="background:#a855f7"></i>İşçi</span>
+          <span><i style="background:#e2e8f0"></i>Bina/Ev</span>
+          <span><i style="background:#64748b"></i>Yol</span>
+        </div>
+      </div>
+      <div id="toast" class="toast"></div>
+    </section>
+
+    <aside class="catalog-drawer" id="catalogDrawer">
+      <div class="catalog-header">
+        <h2>📚 Wiki Katalog & Seviye</h2>
+        <button class="btn secondary" id="btnCloseCatalog">✕</button>
+      </div>
+
+      <div id="selectedItemPanel" class="selected-panel" style="display:none;">
+        <div class="sel-top">
+          <img id="selIcon" src="" alt="" />
+          <div class="sel-meta">
+            <strong id="selName">-</strong>
+            <small id="selId">-</small>
+            <small id="selCountBadge" style="color:#22c55e;font-weight:700;display:block;"></small>
+          </div>
+          <button class="btn secondary" id="btnHighlightItem" title="Haritada yerini vurgula">🔍</button>
+          <button class="btn secondary" id="btnClearBrush" title="Fırçayı Bırak">✕</button>
+        </div>
+
+        <div id="wikiInfoGrid" class="wiki-info-grid"></div>
+
+        <div class="sel-controls" id="selSandboxControls">
+          <div class="level-row">
+            <label>Seviye: <input type="number" id="selLevelInput" min="1" max="250" /></label>
+            <button class="btn primary" id="btnSaveLevel">Seviye Kaydet</button>
+          </div>
+          <div class="brush-row">
+            <span>Fırça:</span>
+            <button class="brush-btn active" data-size="1">1×1</button>
+            <button class="brush-btn" data-size="3">3×3</button>
+            <button class="brush-btn" data-size="5">5×5</button>
+            <button class="btn secondary" id="btnEraser">🧹 Silgi</button>
+          </div>
+          <small class="hint" id="brushHint">Haritada boş karelere sol tıklayarak yerleştir.</small>
+        </div>
+        <div class="hint" id="selLegitNotice" style="display:none;color:#f59e0b;">
+          Ekleme veya seviye değiştirmek için üstten <b>Sandbox Mod</b>'a geçin.
+        </div>
+      </div>
+
+      <input type="text" id="catalogSearch" class="search-input" placeholder="Eşya ara (Cow, Crassula, Apple...)" />
+
+      <div class="cat-tabs" id="catTabs">
+        <button class="cat-tab active" data-cat="all">Tümü</button>
+        <button class="cat-tab" data-cat="animal">🐄 Hayvan</button>
+        <button class="cat-tab" data-cat="flower">🌸 Çiçek</button>
+        <button class="cat-tab" data-cat="tree">🌳 Ağaç</button>
+        <button class="cat-tab" data-cat="pond">🐟 Balık</button>
+        <button class="cat-tab" data-cat="crop">🌾 Ekin</button>
+        <button class="cat-tab" data-cat="road">🛣️ Yol</button>
+      </div>
+
+      <div id="catalogGrid" class="catalog-grid"></div>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
